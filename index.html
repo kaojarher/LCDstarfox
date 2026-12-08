@@ -76,7 +76,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:poi
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const NEAR=5;
 const need=()=>10+Math.min(4,Math.floor((st.stage-1)/2));
-const CX=160,CY=92,R=150,R0=12,LA=[150,110,70,30].map(d=>d*Math.PI/180);
+let CX=160,RX=150;const CY=92,R=150,R0=12,LA=[150,110,70,30].map(d=>d*Math.PI/180);
 let st,gt=0,lastN=performance.now(),lastD=performance.now(),h24=false;
 const rnd=n=>Math.floor(Math.random()*n);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -84,7 +84,7 @@ const stepMs=()=>Math.max(420,860-st.stage*35);
 const spawnMs=()=>Math.max(800,1800-st.stage*80);
 const rad=z=>R0+(R-R0)*z/NEAR;
 const sc=z=>.25+.75*z/NEAR;
-const pos=(l,z)=>[CX+Math.cos(LA[l])*rad(z),CY+Math.sin(LA[l])*rad(z)];
+const pos=(l,z)=>[CX+Math.cos(LA[l])*rad(z)*RX/R,CY+Math.sin(LA[l])*rad(z)];
 function newGame(){st={mode:'title',back:'title',stage:1,shield:5,bombs:3,score:0,kills:0,ar:{l:2},vis:LA[2],dir:1,en:[],pr:[],fx:[],beam:null,boss:null,inv:0,flash:0,spawnAt:0,projAt:0,laserAt:0,banner:0,bossBanner:false};gt=0;}
 const add=n=>{st.score=Math.min(9999,st.score+n)};
 function startStage(){st.en=[];st.pr=[];st.boss=null;st.kills=0;st.ar={l:2};st.vis=LA[2];st.spawnAt=gt+1200;st.projAt=gt+260;st.inv=gt+1000;st.banner=gt+1500;st.bossBanner=false;}
@@ -199,7 +199,8 @@ function draw(){
   const LC=css('--lcd'),IN=css('--ink'),TAN=css('--tan'),RED=css('--red');
   const Wc=cv.width,Hc=cv.height,s=Math.min(Wc/320,Hc/284);
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=LC;g.fillRect(0,0,Wc,Hc);
-  g.setTransform(s,0,0,s,(Wc-320*s)/2,(Hc-284*s)/2);
+  const LW=Wc/s,oy=(Hc-284*s)/2,mid=st.mode==='watch'||st.mode==='title';
+  if(mid){g.setTransform(s,0,0,s,(Wc-320*s)/2,oy);}else{g.setTransform(s,0,0,s,0,oy);CX=LW/2;RX=Math.max(150,Math.min(LW/2-34,R*1.9));}
   const text=(t,x,y,sz,al='center')=>{g.globalAlpha=1;g.fillStyle=IN;g.font='bold '+sz+'px monospace';g.textAlign=al;g.fillText(t,x,y);};
   const L=(x1,y1,x2,y2,c=IN,w=2,a=1)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.lineCap='butt';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.globalAlpha=1;};
   const P=(p,c=IN,a=1)=>{g.globalAlpha=a;g.fillStyle=c;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();g.globalAlpha=1;};
@@ -230,15 +231,15 @@ function draw(){
   text('ST'+st.stage,128,16,12,'left');text('BOMB',128,48,9,'left');
   for(let i=0;i<5;i++){g.globalAlpha=i<st.bombs?1:.12;g.fillStyle=IN;g.beginPath();g.arc(137+i*13,30,5,0,7);g.fill();}
   g.globalAlpha=1;
-  String(st.score).padStart(4,'0').split('').forEach((ch,i)=>{const x=236+i*18;for(const k of SEG[ch]){const m=SM[k];L(x+m[0],10+m[1],x+m[2],10+m[3],IN,2);}});
-  L(0,52,320,52,RED,2);
+  String(st.score).padStart(4,'0').split('').forEach((ch,i)=>{const x=LW-84+i*18;for(const k of SEG[ch]){const m=SM[k];L(x+m[0],10+m[1],x+m[2],10+m[3],IN,2);}});
+  L(0,52,LW,52,RED,2);
   /* tunnel field: vanishing point at centre */
-  g.strokeStyle=RED;g.globalAlpha=1;g.lineWidth=2;g.strokeRect(8,56,304,224);
-  g.save();g.beginPath();g.rect(8,56,304,224);g.clip();
+  g.strokeStyle=RED;g.globalAlpha=1;g.lineWidth=2;g.strokeRect(8,56,LW-16,224);
+  g.save();g.beginPath();g.rect(8,56,LW-16,224);g.clip();
   g.strokeStyle=IN;g.lineWidth=1;
-  for(let z=1;z<=NEAR;z++){g.globalAlpha=.1;g.beginPath();g.arc(CX,CY,rad(z),0,Math.PI);g.stroke();}
+  for(let z=1;z<=NEAR;z++){g.globalAlpha=.1;g.beginPath();g.ellipse(CX,CY,rad(z)*RX/R,rad(z),0,0,Math.PI);g.stroke();}
   g.setLineDash([4,6]);for(let l=0;l<4;l++){const p0=pos(l,0),p1=pos(l,NEAR);L(p0[0],p0[1],p1[0],p1[1],TAN,1.5);}g.setLineDash([]);
-  g.globalAlpha=.35;g.lineWidth=2;g.strokeStyle=RED;g.beginPath();g.arc(CX,CY,R,0,Math.PI);g.stroke();g.globalAlpha=1;
+  g.globalAlpha=.35;g.lineWidth=2;g.strokeStyle=RED;g.beginPath();g.ellipse(CX,CY,RX,R,0,0,Math.PI);g.stroke();g.globalAlpha=1;
   for(let l=0;l<4;l++){const p=pos(l,NEAR);g.globalAlpha=.12;g.fillStyle=IN;g.beginPath();g.arc(p[0],p[1],5,0,7);g.fill();}
   g.globalAlpha=1;
   const b=st.boss;
@@ -256,20 +257,20 @@ function draw(){
   /* arwing flies on the circular arc, nose toward the centre */
   const ta=LA[st.ar.l];const dd=ta-st.vis;
   const stp=9*dtd;if(Math.abs(dd)<=stp)st.vis=ta;else st.vis+=Math.sign(dd)*stp;
-  const ax=CX+Math.cos(st.vis)*R,ay=CY+Math.sin(st.vis)*R;
+  const ax=CX+Math.cos(st.vis)*RX,ay=CY+Math.sin(st.vis)*R;
   if(st.beam){const bm=st.beam,p=pos(bm.l,bm.z2);L(ax,ay,p[0],p[1],IN,3);}
   if(!(gt<st.inv&&Math.floor(gt/100)%2)||st.mode!=='play')sp(ax,ay,arwing,1,st.vis-Math.PI/2);
   for(const f of st.fx){
     const q=pos(f.l,f.z),k=1-(f.t-gt)/f.d,r=(f.d>400?12:6)+k*(f.d>400?40:12);
     for(let i=0;i<8;i++){const an=i*Math.PI/4;L(q[0]+Math.cos(an)*r*.5,q[1]+Math.sin(an)*r*.5,q[0]+Math.cos(an)*r,q[1]+Math.sin(an)*r,IN,2);}
   }
-  if(gt<st.flash&&Math.floor(gt/90)%2){g.globalAlpha=.25;g.fillStyle=IN;g.fillRect(8,56,304,224);g.globalAlpha=1;}
+  if(gt<st.flash&&Math.floor(gt/90)%2){g.globalAlpha=.25;g.fillStyle=IN;g.fillRect(8,56,LW-16,224);g.globalAlpha=1;}
   g.restore();
-  if(st.mode==='play'&&gt<st.banner)text(st.bossBanner&&b?'BOSS!':'STAGE '+st.stage,160,150,24);
+  if(st.mode==='play'&&gt<st.banner)text(st.bossBanner&&b?'BOSS!':'STAGE '+st.stage,CX,150,24);
   if(st.mode!=='play'){
-    g.globalAlpha=.92;g.fillStyle=LC;g.fillRect(40,134,240,68);g.strokeStyle=IN;g.lineWidth=2;g.strokeRect(40,134,240,68);
-    text(st.mode==='pause'?'PAUSE':st.mode==='over'?'GAME OVER':'YOU WIN!',160,165,24);
-    text('PRESS START / TAP',160,190,13);
+    g.globalAlpha=.92;g.fillStyle=LC;g.fillRect(CX-120,134,240,68);g.strokeStyle=IN;g.lineWidth=2;g.strokeRect(CX-120,134,240,68);
+    text(st.mode==='pause'?'PAUSE':st.mode==='over'?'GAME OVER':'YOU WIN!',CX,165,24);
+    text('PRESS START / TAP',CX,190,13);
   }
   requestAnimationFrame(draw);
 }
